@@ -1,0 +1,1131 @@
+/* ==========================================================================
+   THE SECRET OF THE SILVER TEMPLE - REALISTIC ISO A3 3D FLIPBOOK
+   Written by Yang Soklin · Format: ISO A3 (297mm × 420mm)
+   ========================================================================== */
+
+:root {
+  --gold-primary: #d4af37;
+  --gold-light: #f6e6a8;
+  --gold-dark: #8c6614;
+  --gold-muted: #b58d2e;
+  --gold-metallic: linear-gradient(135deg, #e2be53 0%, #faeaab 32%, #c19222 70%, #8e6912 100%);
+  --gold-foil: linear-gradient(90deg, rgba(168, 128, 28, 0.2), #d4af37 25%, #fff0b8 50%, #d4af37 75%, rgba(168, 128, 28, 0.2));
+
+  --bg-parchment: #fcf8ee;
+  --bg-cream-mat: #efe5ce;
+  --text-ink: #1e150f;
+  --text-muted: #65503a;
+
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  --font-display-deco: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  /* Dynamic fallback values (overridden per-book in script.js) */
+  --page-h: 800px;
+  --page-w: 566px;
+
+  /* Subtle archival paper grain */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(212, 175, 55, 0.14) 0%, rgba(212, 175, 55, 0.03) 40%, transparent 68%),
+    radial-gradient(circle at 50% 50%, #2d2118 0%, #19120d 55%, #0c0806 100%);
+  color: var(--text-ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  touch-action: manipulation;
+}
+
+/* Subtle desk surface wood-grain vignette */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 232, 185, 0.008) 0px,
+      rgba(255, 232, 185, 0.008) 2px,
+      transparent 2px,
+      transparent 9px
+    ),
+    radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ==========================================================================
+   DESK VIEWPORT & REALISTIC 3D BOOK STAGE
+   ========================================================================== */
+.desk-viewport {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+  perspective: 2200px;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.book-stage-wrapper {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  filter:
+    drop-shadow(0 32px 58px rgba(0, 0, 0, 0.88))
+    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.58));
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateX(var(--book-shift-x, 0%)) scale(var(--book-scale, 1));
+  will-change: transform;
+}
+
+.book-stage-wrapper.single-page-mode {
+  --book-shift-x: 0%;
+}
+
+/* Smooth single-page spine shading on mobile portrait view */
+.single-page-mode .stf__item .book-page::after {
+  width: 18px;
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.08) 45%,
+    transparent 100%
+  );
+}
+
+/* Center single front/back cover when closed */
+.book-stage-wrapper.cover-centered {
+  --book-shift-x: -25%;
+}
+
+.book-stage-wrapper.back-cover-centered {
+  --book-shift-x: 25%;
+}
+
+/* Realistic stacked page edges visible when book is open */
+.book-stage-wrapper.book-open::before,
+.book-stage-wrapper.book-open::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 7px;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.book-stage-wrapper.book-open::before {
+  left: -6px;
+  border-radius: 3px 0 0 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    #2d2117 0px,
+    #2d2117 1.5px,
+    #d6c7a8 1.5px,
+    #e9dfc9 2.5px,
+    #bba987 2.5px,
+    #bba987 3px
+  );
+  box-shadow: -2px 4px 10px rgba(0, 0, 0, 0.6);
+}
+
+.book-stage-wrapper.book-open::after {
+  right: -6px;
+  border-radius: 0 3px 3px 0;
+  background: repeating-linear-gradient(
+    270deg,
+    #2d2117 0px,
+    #2d2117 1.5px,
+    #d6c7a8 1.5px,
+    #e9dfc9 2.5px,
+    #bba987 2.5px,
+    #bba987 3px
+  );
+  box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.6);
+}
+
+.flip-book {
+  display: none;
+  margin: 0 auto;
+}
+
+/* ==========================================================================
+   INDIVIDUAL BOOK PAGE & REALISTIC SPINE SHADOWS
+   ========================================================================== */
+.book-page {
+  background-color: #16100b;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.book-page.has-cream-mat,
+.a3-page.has-cream-mat {
+  background-color: #f3ead4;
+}
+
+/* Ambient softly blurred full-bleed backdrop (fills subtle aspect ratio gap with zero black bars) */
+.page-art-bg {
+  position: absolute;
+  inset: -12px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(18px) saturate(0.95) brightness(0.82);
+  transform: scale(1.06);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.has-cream-mat .page-art-bg {
+  display: none;
+}
+
+.page-art-bg.cover-bg-blur {
+  filter: blur(22px) brightness(0.62) saturate(1.1);
+}
+
+/* Full uncropped, unstretched artwork */
+.page-full-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Subtle cream-bordered pages sit crisp inside cream background with zero crop */
+.page-full-img.img-cream-fit {
+  object-fit: contain;
+  object-position: top center;
+}
+
+/* Full-bleed story illustrations align cleanly to top so heads/skies stay open above text */
+.page-full-img.img-story-fit {
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+/* Front Cover stays 100% uncropped to preserve every gold corner flourish */
+.page-full-img.cover-full-img {
+  object-fit: contain;
+  object-position: center center;
+}
+
+/* Realistic book gutter / center spine shading */
+.stf__item.--left .book-page::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 44px;
+  background: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 0.38) 0%,
+    rgba(0, 0, 0, 0.14) 38%,
+    rgba(0, 0, 0, 0.03) 72%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 30;
+}
+
+.stf__item.--right .book-page::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 44px;
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.38) 0%,
+    rgba(0, 0, 0, 0.14) 38%,
+    rgba(0, 0, 0, 0.03) 72%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 30;
+}
+
+/* Gilded page outer edge hint */
+.stf__item.--left .book-page::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.55), transparent);
+  pointer-events: none;
+  z-index: 31;
+}
+
+.stf__item.--right .book-page::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 2px;
+  background: linear-gradient(270deg, rgba(212, 175, 55, 0.55), transparent);
+  pointer-events: none;
+  z-index: 31;
+}
+
+/* ==========================================================================
+   FRONT COVER
+   ========================================================================== */
+.book-page.page-cover {
+  background: #140f16;
+}
+
+.cover-spine-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 24px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.52) 0%,
+    rgba(255, 240, 200, 0.14) 26%,
+    rgba(0, 0, 0, 0.18) 54%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 12;
+}
+
+.cover-overlay-gold-rim {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  pointer-events: none;
+  z-index: 11;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+}
+
+/* ==========================================================================
+   CORNER & LOTUS SVG ORNAMENTS
+   ========================================================================== */
+.ornament-corner {
+  position: absolute;
+  width: calc(var(--page-h) * 0.052);
+  height: calc(var(--page-h) * 0.052);
+  min-width: 26px;
+  min-height: 26px;
+  max-width: 54px;
+  max-height: 54px;
+  color: var(--gold-muted);
+  pointer-events: none;
+}
+
+.ornament-corner.tl { top: 8px; left: 8px; }
+.ornament-corner.tr { top: 8px; right: 8px; transform: scaleX(-1); }
+.ornament-corner.bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+.ornament-corner.br { bottom: 8px; right: 8px; transform: scale(-1, -1); }
+
+.lotus-divider-svg {
+  width: calc(var(--page-w) * 0.42);
+  max-width: 210px;
+  height: auto;
+  color: var(--gold-muted);
+  display: block;
+  margin: calc(var(--page-h) * 0.014) auto;
+}
+
+/* ==========================================================================
+   INSIDE FRONT COVER / TITLE & CONTENTS PAGE
+   ========================================================================== */
+.book-page.page-endpaper {
+  background: #f6efe0;
+}
+
+.endpaper-page {
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--page-h) * 0.036);
+  background-color: #f6efe0;
+  background-image:
+    var(--paper-grain),
+    radial-gradient(ellipse at 50% 35%, rgba(255, 252, 244, 0.85) 0%, rgba(235, 222, 194, 0.55) 100%);
+  position: relative;
+  display: flex;
+}
+
+.endpaper-inner-frame {
+  flex: 1;
+  position: relative;
+  border: 1.5px solid rgba(181, 141, 46, 0.65);
+  outline: 1px solid rgba(181, 141, 46, 0.28);
+  outline-offset: -6px;
+  padding: calc(var(--page-h) * 0.06) calc(var(--page-w) * 0.09) calc(var(--page-h) * 0.045);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.title-page-center {
+  width: 100%;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.title-page-kicker {
+  font-family: var(--font-display);
+  font-size: calc(var(--page-h) * 0.012);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--gold-dark);
+  margin-bottom: calc(var(--page-h) * 0.028);
+  opacity: 0.88;
+}
+
+.title-page-main {
+  font-family: var(--font-display-deco);
+  font-size: calc(var(--page-h) * 0.042);
+  line-height: 1.22;
+  font-weight: 700;
+  color: #241911;
+  margin: 0;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.title-page-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: calc(var(--page-h) * 0.024);
+  color: var(--text-muted);
+  margin-top: calc(var(--page-h) * 0.016);
+  letter-spacing: 0.04em;
+}
+
+.title-page-center .lotus-divider-svg {
+  margin: calc(var(--page-h) * 0.034) auto;
+  width: calc(var(--page-w) * 0.46);
+}
+
+.title-page-author {
+  font-family: var(--font-display);
+  font-size: calc(var(--page-h) * 0.0155);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.title-page-author span {
+  color: var(--gold-dark);
+  font-weight: 700;
+}
+
+.title-page-footer {
+  font-family: var(--font-display);
+  font-size: calc(var(--page-h) * 0.0108);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold-dark);
+  opacity: 0.78;
+}
+
+/* ==========================================================================
+   TWO-PANEL PICTURE-PLATE LAYOUT (ZERO OVERLAP — BOTH PANELS 100% VISIBLE)
+   Used on Pages 4, 6, 9, 14, and 15
+   ========================================================================== */
+.book-page.is-plate-page,
+.a3-page.is-plate-page {
+  background-color: #f4ecda;
+}
+
+.plate-layout {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(var(--page-h) * 0.012);
+  padding: calc(var(--page-h) * 0.018) calc(var(--page-w) * 0.03) calc(var(--page-h) * 0.016);
+  background-color: #f4ecda;
+  background-image:
+    var(--paper-grain),
+    radial-gradient(ellipse at 50% 35%, rgba(255, 252, 245, 0.7) 0%, rgba(232, 219, 192, 0.45) 100%);
+  position: relative;
+}
+
+.plate-layout::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--page-h) * 0.008);
+  border: 1px solid rgba(181, 141, 46, 0.34);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Identical fixed art box height on ALL 15 pages */
+.plate-art-stage {
+  flex: 0 0 68.5%;
+  height: 68.5%;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 3;
+}
+
+/* Identical pixel width & height frame on ALL 15 pages */
+.plate-art-frame {
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 7 / 10;
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  border: 1px solid rgba(140, 102, 20, 0.32);
+  box-shadow: 0 4px 16px rgba(30, 20, 12, 0.18);
+  background-color: #efe5ce;
+}
+
+.plate-art-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 42%;
+  pointer-events: none;
+}
+
+/* Exact crop-in for baked-in cream borders on p9 (34px), p14 & p15 (24px) so inner ink borders align flush */
+.plate-art-img.trim-border-lg {
+  transform: scale(1.094);
+  object-position: center center;
+}
+
+.plate-art-img.trim-border-md {
+  transform: scale(1.064);
+  object-position: center center;
+}
+
+/* Uniform fixed height story box on ALL 15 pages so every spread aligns perfectly */
+.story-plaque.plate-story-plaque {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  z-index: 5;
+  background-color: rgba(254, 251, 244, 0.98);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow:
+    0 3px 10px rgba(30, 20, 12, 0.1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+  justify-content: flex-start;
+}
+
+/* Global hide-text mode expands artwork neatly across full page */
+body.hide-all-text .plate-story-plaque {
+  display: none;
+}
+
+body.hide-all-text .plate-art-stage {
+  flex: 1 1 auto;
+  height: 100%;
+}
+
+/* Individual minimized plaque on two-panel pages floats neatly in bottom corner */
+.plate-story-plaque.minimized {
+  position: absolute;
+  bottom: calc(var(--page-h) * 0.02);
+  right: calc(var(--page-w) * 0.036);
+  left: auto;
+  width: auto;
+  z-index: 15;
+}
+
+/* ==========================================================================
+   STORY TEXT PLAQUE (CLEAN, EXACT TEXT, PROPORTIONAL & SCROLLBAR-FREE)
+   ========================================================================== */
+.story-plaque {
+  position: absolute;
+  bottom: calc(var(--page-h) * 0.016);
+  left: calc(var(--page-w) * 0.028);
+  right: calc(var(--page-w) * 0.028);
+  background-color: rgba(253, 249, 239, 0.94);
+  background-image: var(--paper-grain);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.25px solid rgba(191, 150, 50, 0.82);
+  border-radius: 5px;
+  padding: calc(var(--page-h) * 0.01) calc(var(--page-w) * 0.03) calc(var(--page-h) * 0.011);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.34),
+    0 1px 4px rgba(0, 0, 0, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--page-h) * 0.0045);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.story-plaque::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  background: var(--gold-foil);
+  border-radius: 2px;
+}
+
+/* Global hide-text toggle */
+body.hide-all-text .story-plaque {
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+/* Individual plaque minimized state */
+.story-plaque.minimized {
+  padding: 4px 10px;
+  left: auto;
+  right: calc(var(--page-w) * 0.028);
+  bottom: calc(var(--page-h) * 0.016);
+  width: auto;
+}
+
+.story-plaque.minimized .story-body,
+.story-plaque.minimized .plaque-title-sep,
+.story-plaque.minimized .plaque-chapter-title {
+  display: none;
+}
+
+.plaque-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: calc(var(--page-h) * 0.003);
+  border-bottom: 1px solid rgba(181, 141, 46, 0.25);
+}
+
+.plaque-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.page-badge-pill {
+  font-family: var(--font-display);
+  font-size: calc(var(--page-h) * 0.012);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--gold-dark);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.plaque-title-sep {
+  color: rgba(140, 102, 20, 0.55);
+  font-family: var(--font-serif);
+  font-size: calc(var(--page-h) * 0.013);
+}
+
+.plaque-chapter-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--page-h) * 0.0118);
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  color: #3a2a1d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plaque-toggle-btn {
+  background: transparent;
+  border: none;
+  color: var(--gold-dark);
+  font-size: calc(var(--page-h) * 0.012);
+  cursor: pointer;
+  opacity: 0.65;
+  padding: 2px 5px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.plaque-toggle-btn:hover {
+  opacity: 1;
+  background: rgba(212, 175, 55, 0.16);
+}
+
+.story-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--page-h) * 0.0042);
+}
+
+.story-text {
+  font-family: var(--font-serif);
+  font-size: calc(var(--page-h) * 0.016);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-ink);
+  margin: 0;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: none;
+  letter-spacing: 0.004em;
+}
+
+/* Drop Cap */
+.story-text .drop-cap {
+  float: left;
+  font-family: var(--font-display);
+  font-size: calc(var(--page-h) * 0.036);
+  line-height: 0.78;
+  padding-top: 2px;
+  padding-right: 5px;
+  padding-bottom: 0;
+  font-weight: 700;
+  color: var(--gold-dark);
+}
+
+/* Dense multi-paragraph pages (Page 14 & Page 15) fit cleanly with zero overflow */
+.story-plaque.plaque-dense {
+  padding: calc(var(--page-h) * 0.0085) calc(var(--page-w) * 0.028) calc(var(--page-h) * 0.009);
+  gap: calc(var(--page-h) * 0.0035);
+}
+
+.story-plaque.plaque-dense .story-body {
+  gap: calc(var(--page-h) * 0.0035);
+}
+
+.story-plaque.plaque-dense .story-text {
+  font-size: calc(var(--page-h) * 0.0138);
+  line-height: 1.24;
+  text-align: left;
+}
+
+.story-plaque.plaque-dense .story-text .drop-cap {
+  font-size: calc(var(--page-h) * 0.03);
+  line-height: 0.8;
+  padding-right: 4px;
+}
+
+/* Page 15 "The End" flourish */
+.story-the-end {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: calc(var(--page-h) * 0.0035);
+  font-family: var(--font-display-deco);
+  font-size: calc(var(--page-h) * 0.0138);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--gold-dark);
+  text-transform: uppercase;
+}
+
+.the-end-ornament {
+  width: calc(var(--page-w) * 0.12);
+  height: 1px;
+  background: var(--gold-foil);
+}
+
+/* ==========================================================================
+   BACK COVER (HARDCOVER LINEN & GOLD FOIL)
+   ========================================================================== */
+.book-page.page-cover-bottom {
+  background: #1a120d;
+}
+
+.back-cover-container {
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--page-h) * 0.042);
+  background:
+    var(--paper-grain),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.012) 0px,
+      rgba(255, 255, 255, 0.012) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(circle at 50% 38%, #281d15 0%, #160f0b 65%, #0d0907 100%);
+  position: relative;
+  display: flex;
+}
+
+.back-cover-frame {
+  flex: 1;
+  position: relative;
+  border: 1.5px solid rgba(212, 175, 55, 0.68);
+  outline: 1px solid rgba(212, 175, 55, 0.25);
+  outline-offset: -7px;
+  padding: calc(var(--page-h) * 0.06) calc(var(--page-w) * 0.1);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.back-cover-frame .ornament-corner {
+  color: rgba(212, 175, 55, 0.78);
+}
+
+.back-cover-center {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.back-cover-seal {
+  color: var(--gold-primary);
+  filter: drop-shadow(0 0 18px rgba(212, 175, 55, 0.4));
+  margin-bottom: calc(var(--page-h) * 0.032);
+}
+
+.back-cover-seal svg {
+  width: calc(var(--page-h) * 0.095);
+  height: auto;
+  display: block;
+}
+
+.back-cover-title {
+  font-family: var(--font-display-deco);
+  font-size: calc(var(--page-h) * 0.033);
+  letter-spacing: 0.06em;
+  color: var(--gold-light);
+  line-height: 1.3;
+  text-shadow: 0 2px 16px rgba(212, 175, 55, 0.18);
+}
+
+.back-cover-author {
+  font-family: var(--font-display);
+  color: #d7b14a;
+  font-size: calc(var(--page-h) * 0.0128);
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  margin-top: calc(var(--page-h) * 0.02);
+  opacity: 0.92;
+}
+
+.back-cover-center .lotus-divider-svg {
+  color: var(--gold-primary);
+  margin: calc(var(--page-h) * 0.038) auto 0;
+  width: calc(var(--page-w) * 0.48);
+}
+
+/* ==========================================================================
+   PSEUDO-FULLSCREEN FALLBACK (Triggered via Keyboard 'F')
+   ========================================================================== */
+body.pseudo-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 999999 !important;
+  overflow: hidden !important;
+}
+
+/* Soft museum spotlight glow behind the standalone book */
+.desk-viewport::before {
+  content: "";
+  position: absolute;
+  width: 72vw;
+  height: 76vh;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(212, 175, 55, 0.11) 0%, rgba(180, 130, 50, 0.03) 48%, transparent 74%);
+  filter: blur(28px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.flip-book {
+  cursor: pointer;
+}
+
+/* Subtle responsive polish for mobile & narrow portrait viewports */
+@media (max-width: 767px) {
+  .desk-viewport::before {
+    width: 95vw;
+    height: 75vh;
+  }
+
+  .story-plaque {
+    border-width: 1px;
+    border-radius: 4px;
+  }
+
+  .story-text {
+    font-size: max(calc(var(--page-h) * 0.0165), 9.4px);
+    line-height: 1.28;
+  }
+
+  .story-plaque.plaque-dense .story-text {
+    font-size: max(calc(var(--page-h) * 0.014), 8.2px);
+    line-height: 1.22;
+  }
+
+  .page-badge-pill,
+  .plaque-chapter-title {
+    font-size: max(calc(var(--page-h) * 0.012), 7.5px);
+  }
+}
+
+/* ==========================================================================
+   PRINT SPECIFICATION: EXACT ISO A3 PORTRAIT (297mm × 420mm)
+   ========================================================================== */
+@media screen {
+  .print-container {
+    display: none !important;
+  }
+}
+
+@page {
+  size: A3 portrait;
+  margin: 0mm;
+}
+
+@media print {
+  body::before,
+  body > *:not(.print-container) {
+    display: none !important;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #1a1209 !important;
+    width: 297mm !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-container {
+    display: block !important;
+    position: static !important;
+    width: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .a3-page {
+    --page-h: 420mm;
+    --page-w: 297mm;
+    display: block !important;
+    position: relative !important;
+    width: 297mm !important;
+    height: 420mm !important;
+    min-height: 420mm !important;
+    max-height: 420mm !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background-color: #140f16 !important;
+    overflow: hidden !important;
+  }
+
+  .a3-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .a3-page.has-cream-mat {
+    background-color: #f3ead4 !important;
+  }
+
+  .a3-page.a3-endpaper-page,
+  .a3-page.is-plate-page {
+    background-color: #f4ecda !important;
+  }
+
+  /* Avoid giant rasterized PDF bitmaps from SVG noise & heavy blurs */
+  .a3-page .endpaper-page,
+  .a3-page .plate-layout,
+  .a3-page .story-plaque,
+  .a3-page .back-cover-container {
+    background-image: none !important;
+  }
+
+  .a3-page .page-art-bg {
+    display: none !important;
+  }
+
+  .a3-page.a3-cover-page {
+    background-color: #140f16 !important;
+  }
+
+  .a3-page .plate-layout {
+    width: 297mm !important;
+    height: 420mm !important;
+    padding: 8mm 10mm 8mm !important;
+    gap: 5mm !important;
+  }
+
+  .a3-page .plate-art-stage {
+    flex: 0 0 68.5% !important;
+    height: 68.5% !important;
+  }
+
+  .a3-page .plate-art-frame {
+    height: 100% !important;
+    aspect-ratio: 7 / 10 !important;
+  }
+
+  .a3-page .plate-layout::after {
+    inset: 3.5mm !important;
+  }
+
+  .a3-page .story-plaque.plate-story-plaque {
+    position: relative !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    flex: 1 1 auto !important;
+  }
+
+  .a3-page .page-full-img {
+    width: 297mm !important;
+    height: 420mm !important;
+  }
+
+  .a3-page .story-plaque {
+    bottom: 9mm !important;
+    left: 11mm !important;
+    right: 11mm !important;
+    padding: 5.5mm 9mm 6mm !important;
+    background-color: rgba(253, 249, 239, 0.96) !important;
+    border: 1.2pt solid #b8912a !important;
+    border-radius: 5pt !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .a3-page .plaque-header {
+    padding-bottom: 2mm !important;
+    margin-bottom: 1.5mm !important;
+  }
+
+  .a3-page .page-badge-pill,
+  .a3-page .plaque-chapter-title {
+    font-size: 11pt !important;
+  }
+
+  .a3-page .story-body {
+    gap: 2.2mm !important;
+  }
+
+  .a3-page .story-text {
+    font-size: 14pt !important;
+    line-height: 1.38 !important;
+    color: #1a1209 !important;
+    font-weight: 500 !important;
+  }
+
+  .a3-page .story-text .drop-cap {
+    font-size: 36pt !important;
+    line-height: 0.8 !important;
+    padding-right: 2.5mm !important;
+  }
+
+  .a3-page .story-plaque.plaque-dense .story-text {
+    font-size: 12.2pt !important;
+    line-height: 1.3 !important;
+  }
+
+  .a3-page .story-plaque.plaque-dense .story-text .drop-cap {
+    font-size: 30pt !important;
+  }
+
+  .a3-page .story-the-end {
+    font-size: 13pt !important;
+    margin-top: 2mm !important;
+  }
+
+  .a3-page .ornament-corner {
+    width: 18mm !important;
+    height: 18mm !important;
+  }
+
+  .a3-page .endpaper-page,
+  .a3-page .back-cover-container {
+    width: 297mm !important;
+    height: 420mm !important;
+    padding: 15mm !important;
+  }
+
+  .a3-page .endpaper-inner-frame {
+    padding: 24mm 26mm 18mm !important;
+  }
+
+  .a3-page .title-page-kicker { font-size: 12pt !important; margin-bottom: 10mm !important; }
+  .a3-page .title-page-main { font-size: 40pt !important; }
+  .a3-page .title-page-sub { font-size: 22pt !important; margin-top: 6mm !important; }
+  .a3-page .title-page-author { font-size: 15pt !important; }
+  .a3-page .title-page-footer { font-size: 10.5pt !important; }
+  .a3-page .lotus-divider-svg { width: 105mm !important; margin: 12mm auto !important; }
+
+  .a3-page .back-cover-frame { padding: 26mm 28mm !important; }
+  .a3-page .back-cover-seal svg { width: 38mm !important; height: auto !important; }
+  .a3-page .back-cover-title { font-size: 32pt !important; }
+  .a3-page .back-cover-author { font-size: 12pt !important; margin-top: 7mm !important; }
+  .a3-page .back-cover-center .lotus-divider-svg { width: 110mm !important; margin: 14mm auto 0 !important; }
+}
